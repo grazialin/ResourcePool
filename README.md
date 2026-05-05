@@ -24,7 +24,8 @@
 ## 截图
 
 <img width="510" height="596" alt="截屏2026-05-05 下午1 19 05" src="https://github.com/user-attachments/assets/28f4f104-5fd8-4fa7-bf9e-50c5bbf454c1" />
-<img width="1537" height="1023" alt="ig_0ad5278e1fd289230169f97e254a748194a9cc46322c7e18e8" src="https://github.com/user-attachments/assets/6df4fd58-b7da-478a-bd7b-08b4e5ce490d" />
+<img width="1537" height="1023" alt="ig_0ad5278e1fd289230169f989d35aac8194a7419e971fa9058d" src="https://github.com/user-attachments/assets/9e0a3ad0-dab1-4432-a780-7a442843bb32" />
+
 
 
 
