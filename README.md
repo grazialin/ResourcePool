@@ -23,7 +23,10 @@
 
 ## 截图
 
-> 待补充。`ResourcePool.app` 双击打开，显示人脉总览、今日待触达 banner、详情面板。
+<img width="510" height="596" alt="截屏2026-05-05 下午1 19 05" src="https://github.com/user-attachments/assets/28f4f104-5fd8-4fa7-bf9e-50c5bbf454c1" />
+<img width="1537" height="1023" alt="ig_0ad5278e1fd289230169f97e254a748194a9cc46322c7e18e8" src="https://github.com/user-attachments/assets/6df4fd58-b7da-478a-bd7b-08b4e5ce490d" />
+
+
 
 ## 快速开始
 
