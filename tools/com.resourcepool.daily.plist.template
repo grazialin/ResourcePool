@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  ResourcePool 每日提醒 launchd 配置（模板）
+
+  使用方法：
+    1. 把 {{PROJECT_PATH}} 替换为你的 ResourcePool 项目绝对路径
+       例如：/Users/yourname/ResourcePool
+    2. 拷贝到 ~/Library/LaunchAgents/com.resourcepool.daily.plist
+    3. launchctl load ~/Library/LaunchAgents/com.resourcepool.daily.plist
+
+  注意：macOS 保护 ~/Desktop, ~/Documents, ~/Downloads 等目录，launchd
+       后台进程默认无法访问。如果项目在这些目录下，需要把项目移出，或
+       去 系统设置 → 隐私与安全性 → 完全磁盘访问权限 给 bash 授权。
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.resourcepool.daily</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>{{PROJECT_PATH}}/tools/daily-reminder.sh</string>
+    </array>
+
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>9</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>{{PROJECT_PATH}}/reports/launchd-stdout.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>{{PROJECT_PATH}}/reports/launchd-stderr.log</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
+    </dict>
+</dict>
+</plist>

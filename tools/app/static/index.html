@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ResourcePool — 人脉池</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", system-ui, sans-serif;
+      background: #FAF7F2;
+      color: #1f1f1f;
+    }
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      font-size: 0.75rem;
+      letter-spacing: -0.025em;
+    }
+    .tier-S { background: #C04545; color: white; }
+    .tier-A { background: #B86A30; color: white; }
+    .tier-B { background: #5B7AA8; color: white; }
+    .tier-C { background: #8E8B87; color: white; }
+    .accent { color: #B86A30; }
+    .accent-bg { background: #B86A30; }
+    .scroll-area::-webkit-scrollbar { width: 6px; }
+    .scroll-area::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+    .person-card {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.08s ease;
+    }
+    .person-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      border-color: #d4cdc1;
+    }
+    .slide-over {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .body-section h2 {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #6b6b6b;
+      margin-top: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+    .body-section ul { padding-left: 1.25rem; list-style: disc; }
+    .body-section li { margin: 0.2rem 0; }
+    .body-section p { margin: 0.5rem 0; }
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body x-data="app()" x-init="init()" class="min-h-screen">
+
+<!-- ============ Header ============ -->
+<header class="border-b border-stone-200 bg-[#FAF7F2]/80 backdrop-blur sticky top-0 z-30">
+  <div class="max-w-6xl mx-auto px-6 py-4 flex items-center gap-4">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg accent-bg flex items-center justify-center text-white font-bold text-sm">RP</div>
+      <h1 class="font-serif text-xl">ResourcePool</h1>
+    </div>
+    <span class="text-stone-400 text-sm" x-text="stats.total + ' 人 · ' + stats.overdue + ' 待触达'"></span>
+
+    <div class="ml-auto flex items-center gap-2">
+      <!-- Tier filters -->
+      <div class="flex items-center bg-stone-100 rounded-lg p-0.5 text-sm">
+        <template x-for="t in ['ALL','S','A','B','C']" :key="t">
+          <button
+            @click="filterTier = (t === 'ALL' ? null : t); reload()"
+            :class="(filterTier === (t === 'ALL' ? null : t)) ? 'bg-white shadow-sm' : 'text-stone-600 hover:text-stone-900'"
+            class="px-2.5 py-1 rounded-md transition-colors"
+            x-text="t === 'ALL' ? '全部' : t"></button>
+        </template>
+      </div>
+
+      <!-- Search by tag -->
+      <input
+        type="text"
+        x-model="searchTag"
+        @input.debounce.300ms="reload()"
+        placeholder="标签搜索 (如 税务合规)"
+        class="px-3 py-1.5 text-sm rounded-lg border border-stone-200 bg-white w-56 focus:outline-none focus:border-stone-400">
+
+      <button @click="openNew()" class="accent-bg text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:opacity-90">
+        + 新建
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ Today's due banner ============ -->
+<section x-show="due.length > 0" x-cloak class="max-w-6xl mx-auto px-6 pt-6">
+  <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-medium text-amber-900">
+        今日待触达 <span class="text-amber-600" x-text="'(' + due.length + ')'"></span>
+      </h2>
+      <button @click="dueExpanded = !dueExpanded" class="text-xs text-amber-700 hover:underline">
+        <span x-text="dueExpanded ? '收起' : '展开'"></span>
+      </button>
+    </div>
+    <div x-show="dueExpanded" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+      <template x-for="p in due" :key="p.id">
+        <button @click="openDetail(p.id)"
+                class="text-left p-3 bg-white rounded-lg border border-amber-100 hover:border-amber-300 transition-colors">
+          <div class="flex items-start gap-2">
+            <span class="tier-badge" :class="'tier-' + p.tier" x-text="p.tier"></span>
+            <div class="flex-1 min-w-0">
+              <div class="font-medium truncate" x-text="p.name"></div>
+              <div class="text-xs text-stone-500 truncate" x-text="(p.company || '') + (p.role ? ' · ' + p.role : '')"></div>
+              <div class="text-xs text-amber-700 mt-1" x-text="'逾期 ' + p.overdue_days + ' 天'"></div>
+            </div>
+          </div>
+        </button>
+      </template>
+    </div>
+  </div>
+</section>
+
+<!-- ============ People list ============ -->
+<main class="max-w-6xl mx-auto px-6 py-6">
+  <div x-show="loading" class="text-center text-stone-400 py-12">加载中…</div>
+  <div x-show="!loading && people.length === 0" class="text-center py-20">
+    <div class="text-stone-400 mb-3">人脉池还是空的</div>
+    <button @click="openNew()" class="accent-bg text-white px-6 py-2 rounded-lg text-sm font-medium hover:opacity-90">
+      + 录入第一个人脉
+    </button>
+  </div>
+
+  <div x-show="!loading && people.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+    <template x-for="p in people" :key="p.id">
+      <button @click="openDetail(p.id)"
+              class="person-card text-left p-4 bg-white rounded-xl border border-stone-200">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="tier-badge" :class="'tier-' + p.tier" x-text="p.tier"></span>
+            <span class="font-medium text-base truncate" x-text="p.name"></span>
+          </div>
+          <span x-show="p.overdue_days >= 0" class="text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
+            待触达
+          </span>
+        </div>
+        <div class="text-sm text-stone-600 mb-2 truncate" x-text="[(p.company || ''), (p.role || '')].filter(Boolean).join(' · ') || '—'"></div>
+        <div class="flex flex-wrap gap-1 mb-2">
+          <template x-for="cap in p.tags.capability.slice(0, 3)">
+            <span class="text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-700" x-text="cap"></span>
+          </template>
+          <span x-show="p.tags.capability.length > 3" class="text-xs text-stone-400" x-text="'+' + (p.tags.capability.length - 3)"></span>
+        </div>
+        <div class="text-xs text-stone-400" x-text="p.last_contact ? ('上次互动 ' + p.last_contact) : '尚无互动记录'"></div>
+      </button>
+    </template>
+  </div>
+</main>
+
+<!-- ============ New person modal ============ -->
+<div x-show="newOpen" x-cloak @keydown.escape.window="newOpen = false"
+     class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+  <div @click.outside="newOpen = false" class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto scroll-area">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold">录入新人脉</h2>
+      <button @click="newOpen = false" class="text-stone-400 hover:text-stone-600">✕</button>
+    </div>
+
+    <div class="space-y-3">
+      <div>
+        <label class="block text-xs text-stone-500 mb-1">姓名 <span class="text-red-500">*</span></label>
+        <input type="text" x-model="newForm.name" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">id（slug，留空自动）</label>
+          <input type="text" x-model="newForm.id" placeholder="zhang-san" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+        </div>
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">Tier <span class="text-red-500">*</span></label>
+          <select x-model="newForm.tier" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+            <option value="S">S — 核心 (90 天)</option>
+            <option value="A">A — 重要 (180 天)</option>
+            <option value="B">B — 一般 (365 天)</option>
+            <option value="C">C — 弱联系 (730 天)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">公司</label>
+          <input type="text" x-model="newForm.company" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+        </div>
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">职位</label>
+          <input type="text" x-model="newForm.role" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-stone-500 mb-1">能力标签（最重要 — 召回主轴，逗号分隔）</label>
+        <input type="text" x-model="newForm.capability" placeholder="如：税务合规, 跨境结构" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">行业（逗号分隔）</label>
+          <input type="text" x-model="newForm.industry" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+        </div>
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">地理（逗号分隔）</label>
+          <input type="text" x-model="newForm.region" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">认识场合</label>
+          <input type="text" x-model="newForm.source" placeholder="如：王五饭局" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+        </div>
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">引荐人</label>
+          <input type="text" x-model="newForm.introducer" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+        </div>
+      </div>
+
+      <details class="border border-stone-200 rounded-lg overflow-hidden" :open="anyContact(newForm)">
+        <summary class="px-3 py-2 text-sm cursor-pointer bg-stone-50 hover:bg-stone-100">
+          联系方式 <span class="text-stone-400 text-xs">（可选）</span>
+        </summary>
+        <div class="p-3 space-y-3 border-t border-stone-200">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">微信号</label>
+              <input type="text" x-model="newForm.wechat" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+            </div>
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">手机</label>
+              <input type="text" x-model="newForm.phone" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">邮箱</label>
+              <input type="text" x-model="newForm.email" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+            </div>
+            <div>
+              <label class="block text-xs text-stone-500 mb-1">LinkedIn URL</label>
+              <input type="text" x-model="newForm.linkedin" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-stone-500 mb-1">最佳触达方式备注</label>
+            <input type="text" x-model="newForm.preferred_channel" placeholder="如：工作日白天微信，紧急直接打电话" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400">
+          </div>
+        </div>
+      </details>
+
+      <div x-show="newError" x-cloak class="text-sm text-red-600 bg-red-50 p-2 rounded-lg" x-text="newError"></div>
+
+      <div class="flex gap-2 pt-2">
+        <button @click="newOpen = false" class="px-4 py-2 text-sm rounded-lg border border-stone-200 hover:bg-stone-50">取消</button>
+        <button @click="submitNew()" :disabled="!newForm.name || newSubmitting" class="ml-auto accent-bg text-white px-5 py-2 text-sm rounded-lg font-medium hover:opacity-90 disabled:opacity-40">
+          <span x-text="newSubmitting ? '保存中...' : '创建'"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Detail slide-over ============ -->
+<div x-show="detail" x-cloak @keydown.escape.window="detail = null"
+     class="fixed inset-0 z-40 flex">
+  <div @click="detail = null" class="flex-1 bg-black/20"></div>
+  <aside class="slide-over w-full max-w-xl bg-white shadow-2xl overflow-y-auto scroll-area">
+    <template x-if="detail">
+      <div>
+        <!-- Detail header -->
+        <header class="sticky top-0 bg-white border-b border-stone-200 p-5 z-10">
+          <div class="flex items-center justify-between mb-2">
+            <button @click="detail = null" class="text-stone-400 hover:text-stone-600 text-xl leading-none">←</button>
+            <div class="flex items-center gap-2">
+              <button x-show="!editing" @click="startEdit()" class="text-sm text-stone-600 hover:text-stone-900">编辑</button>
+              <button x-show="editing" @click="cancelEdit()" class="text-sm text-stone-500 hover:text-stone-700">取消</button>
+              <button x-show="editing" @click="saveEdit()" class="text-sm font-medium accent">保存</button>
+              <button x-show="!editing" @click="deletePerson()" class="text-sm text-red-500 hover:text-red-700">删除</button>
+            </div>
+          </div>
+
+          <!-- Name + tier -->
+          <div class="flex items-center gap-3 mb-3">
+            <span class="tier-badge text-base w-8 h-8" :class="'tier-' + detail.tier" x-text="detail.tier"></span>
+            <template x-if="!editing">
+              <h2 class="text-2xl font-semibold" x-text="detail.name"></h2>
+            </template>
+            <template x-if="editing">
+              <input type="text" x-model="editForm.name" class="text-2xl font-semibold border-b border-stone-300 focus:outline-none focus:border-stone-600 px-1 flex-1">
+            </template>
+          </div>
+
+          <!-- Meta line -->
+          <template x-if="!editing">
+            <div class="text-sm text-stone-600 mb-1">
+              <span x-text="[detail.company, detail.role].filter(Boolean).join(' · ') || '—'"></span>
+            </div>
+          </template>
+          <template x-if="editing">
+            <div class="grid grid-cols-2 gap-2 mb-2">
+              <input type="text" placeholder="公司" x-model="editForm.company" class="text-sm px-2 py-1 border border-stone-200 rounded">
+              <input type="text" placeholder="职位" x-model="editForm.role" class="text-sm px-2 py-1 border border-stone-200 rounded">
+            </div>
+          </template>
+
+          <!-- Tier change in edit -->
+          <template x-if="editing">
+            <div class="flex items-center gap-2 mt-2">
+              <label class="text-xs text-stone-500">Tier:</label>
+              <select x-model="editForm.tier" class="text-sm px-2 py-1 border border-stone-200 rounded">
+                <option value="S">S — 90 天</option>
+                <option value="A">A — 180 天</option>
+                <option value="B">B — 365 天</option>
+                <option value="C">C — 730 天</option>
+              </select>
+            </div>
+          </template>
+
+          <!-- Stats line -->
+          <div class="flex items-center gap-4 mt-3 text-xs text-stone-500">
+            <span x-show="detail.first_met" x-text="'首次见面 ' + detail.first_met"></span>
+            <span x-show="detail.last_contact" x-text="'上次互动 ' + detail.last_contact"></span>
+            <span x-show="detail.overdue_days >= 0" class="text-amber-700 font-medium" x-text="'逾期 ' + detail.overdue_days + ' 天'"></span>
+            <span x-show="detail.overdue_days < 0" x-text="'还有 ' + Math.abs(detail.overdue_days) + ' 天到期'"></span>
+          </div>
+        </header>
+
+        <div class="p-5">
+          <!-- Tags -->
+          <section class="mb-5">
+            <template x-if="!editing">
+              <div class="space-y-2">
+                <div x-show="detail.tags.capability.length > 0" class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs text-stone-500 mr-1">能力</span>
+                  <template x-for="t in detail.tags.capability">
+                    <span class="text-xs px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-100" x-text="t"></span>
+                  </template>
+                </div>
+                <div x-show="detail.tags.industry.length > 0" class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs text-stone-500 mr-1">行业</span>
+                  <template x-for="t in detail.tags.industry">
+                    <span class="text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-700" x-text="t"></span>
+                  </template>
+                </div>
+                <div x-show="detail.tags.region.length > 0" class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs text-stone-500 mr-1">地理</span>
+                  <template x-for="t in detail.tags.region">
+                    <span class="text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-700" x-text="t"></span>
+                  </template>
+                </div>
+              </div>
+            </template>
+            <template x-if="editing">
+              <div class="space-y-2">
+                <div>
+                  <label class="block text-xs text-stone-500 mb-1">能力标签（逗号分隔）</label>
+                  <input type="text" x-model="editForm.capability" class="w-full px-2 py-1 text-sm border border-stone-200 rounded">
+                </div>
+                <div>
+                  <label class="block text-xs text-stone-500 mb-1">行业</label>
+                  <input type="text" x-model="editForm.industry" class="w-full px-2 py-1 text-sm border border-stone-200 rounded">
+                </div>
+                <div>
+                  <label class="block text-xs text-stone-500 mb-1">地理</label>
+                  <input type="text" x-model="editForm.region" class="w-full px-2 py-1 text-sm border border-stone-200 rounded">
+                </div>
+              </div>
+            </template>
+          </section>
+
+          <!-- Contacts -->
+          <template x-if="!editing">
+            <section x-show="detail.wechat || detail.phone || detail.email || detail.linkedin || detail.preferred_channel"
+                     class="mb-5 p-3 bg-stone-50 rounded-lg space-y-1 text-sm">
+              <div x-show="detail.preferred_channel" class="text-stone-700 mb-1">
+                <span class="text-xs text-stone-500 mr-1">最佳触达：</span>
+                <span x-text="detail.preferred_channel"></span>
+              </div>
+              <div x-show="detail.wechat" class="flex items-center gap-2">
+                <span class="text-xs text-stone-500 w-14 shrink-0">微信</span>
+                <span x-text="detail.wechat" class="font-mono select-all"></span>
+                <button @click="copyText(detail.wechat)" class="text-xs text-stone-400 hover:text-stone-700 ml-auto">复制</button>
+              </div>
+              <div x-show="detail.phone" class="flex items-center gap-2">
+                <span class="text-xs text-stone-500 w-14 shrink-0">电话</span>
+                <a :href="'tel:' + detail.phone" x-text="detail.phone" class="font-mono accent hover:underline"></a>
+                <button @click="copyText(detail.phone)" class="text-xs text-stone-400 hover:text-stone-700 ml-auto">复制</button>
+              </div>
+              <div x-show="detail.email" class="flex items-center gap-2">
+                <span class="text-xs text-stone-500 w-14 shrink-0">邮箱</span>
+                <a :href="'mailto:' + detail.email" x-text="detail.email" class="font-mono accent hover:underline"></a>
+                <button @click="copyText(detail.email)" class="text-xs text-stone-400 hover:text-stone-700 ml-auto">复制</button>
+              </div>
+              <div x-show="detail.linkedin" class="flex items-center gap-2">
+                <span class="text-xs text-stone-500 w-14 shrink-0">LinkedIn</span>
+                <a :href="detail.linkedin" target="_blank" x-text="detail.linkedin" class="accent hover:underline truncate"></a>
+              </div>
+            </section>
+          </template>
+
+          <template x-if="editing">
+            <section class="mb-5 p-3 bg-stone-50 rounded-lg space-y-2">
+              <div class="text-xs font-medium text-stone-600 mb-1">联系方式</div>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="微信号" x-model="editForm.wechat" class="text-sm px-2 py-1 border border-stone-200 rounded">
+                <input type="text" placeholder="手机" x-model="editForm.phone" class="text-sm px-2 py-1 border border-stone-200 rounded">
+                <input type="text" placeholder="邮箱" x-model="editForm.email" class="text-sm px-2 py-1 border border-stone-200 rounded">
+                <input type="text" placeholder="LinkedIn URL" x-model="editForm.linkedin" class="text-sm px-2 py-1 border border-stone-200 rounded">
+              </div>
+              <input type="text" placeholder="最佳触达方式备注（如：工作日白天微信）" x-model="editForm.preferred_channel" class="w-full text-sm px-2 py-1 border border-stone-200 rounded">
+            </section>
+          </template>
+
+          <!-- Action buttons -->
+          <section x-show="!editing" class="flex gap-2 mb-6">
+            <button @click="openLog()" class="flex-1 px-3 py-2 text-sm rounded-lg border border-stone-200 hover:bg-stone-50">
+              📝 记录互动
+            </button>
+            <button x-show="detail.tier === 'S' || detail.tier === 'A'"
+                    @click="generateSuggestion()"
+                    :disabled="suggestLoading"
+                    class="flex-1 px-3 py-2 text-sm rounded-lg accent-bg text-white hover:opacity-90 disabled:opacity-40">
+              <span x-text="suggestLoading ? '生成中...' : '✨ 触达建议'"></span>
+            </button>
+          </section>
+
+          <!-- Log interaction inline form -->
+          <section x-show="logOpen" x-cloak class="mb-6 p-3 bg-stone-50 rounded-lg">
+            <label class="block text-xs text-stone-500 mb-1">本次互动</label>
+            <textarea x-model="logForm.note" rows="2" placeholder="形式 / 地点 / 谈了什么 / 后续动作"
+                      class="w-full p-2 text-sm border border-stone-200 rounded resize-none focus:outline-none focus:border-stone-400"></textarea>
+            <div class="flex items-center gap-2 mt-2">
+              <input type="date" x-model="logForm.date" class="text-xs px-2 py-1 border border-stone-200 rounded">
+              <button @click="logOpen = false" class="ml-auto text-xs text-stone-500 hover:text-stone-700 px-2 py-1">取消</button>
+              <button @click="submitLog()" :disabled="!logForm.note" class="text-xs accent-bg text-white px-3 py-1 rounded font-medium hover:opacity-90 disabled:opacity-40">
+                保存
+              </button>
+            </div>
+          </section>
+
+          <!-- Suggestion result -->
+          <section x-show="suggestion" x-cloak class="mb-6 p-3 bg-orange-50 border border-orange-100 rounded-lg">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-orange-800">触达建议</span>
+              <button @click="suggestion = ''" class="text-xs text-orange-600 hover:text-orange-800">关闭</button>
+            </div>
+            <pre class="text-sm whitespace-pre-wrap text-stone-800 font-sans" x-text="suggestion"></pre>
+          </section>
+
+          <!-- Body content -->
+          <section x-show="!editing" class="body-section text-sm" x-html="renderBody(detail.body)"></section>
+          <section x-show="editing" class="body-section">
+            <label class="block text-xs text-stone-500 mb-1">档案正文（Markdown）</label>
+            <textarea x-model="editForm.body" rows="20"
+                      class="w-full p-3 text-sm border border-stone-200 rounded font-mono resize-y focus:outline-none focus:border-stone-400"></textarea>
+          </section>
+        </div>
+      </div>
+    </template>
+  </aside>
+</div>
+
+<!-- Toast -->
+<div x-show="toast" x-cloak x-transition.opacity
+     class="fixed bottom-6 right-6 bg-stone-800 text-white text-sm px-4 py-2 rounded-lg shadow-lg z-50"
+     x-text="toast"></div>
+
+<script>
+function app() {
+  return {
+    // state
+    people: [],
+    due: [],
+    stats: { total: 0, by_tier: {}, overdue: 0, has_api_key: false },
+    loading: true,
+    filterTier: null,
+    searchTag: '',
+    dueExpanded: true,
+
+    // detail
+    detail: null,
+    editing: false,
+    editForm: {},
+
+    // new person
+    newOpen: false,
+    newForm: { name: '', id: '', tier: 'B', company: '', role: '', capability: '', industry: '', region: '', source: '', introducer: '', wechat: '', phone: '', email: '', linkedin: '', preferred_channel: '' },
+    newError: '',
+    newSubmitting: false,
+
+    // log interaction
+    logOpen: false,
+    logForm: { note: '', date: new Date().toISOString().slice(0, 10) },
+
+    // suggestion
+    suggestion: '',
+    suggestLoading: false,
+
+    // toast
+    toast: '',
+
+    async init() {
+      await this.reload();
+    },
+
+    async reload() {
+      this.loading = true;
+      const params = new URLSearchParams();
+      if (this.filterTier) params.set('tier', this.filterTier);
+      if (this.searchTag) params.set('tag', this.searchTag.trim());
+
+      const [people, due, stats] = await Promise.all([
+        fetch('/api/people?' + params).then(r => r.json()),
+        fetch('/api/due').then(r => r.json()),
+        fetch('/api/stats').then(r => r.json()),
+      ]);
+      this.people = people;
+      this.due = due;
+      this.stats = stats;
+      this.loading = false;
+    },
+
+    showToast(msg) {
+      this.toast = msg;
+      setTimeout(() => { if (this.toast === msg) this.toast = ''; }, 2200);
+    },
+
+    openNew() {
+      this.newForm = { name: '', id: '', tier: 'B', company: '', role: '', capability: '', industry: '', region: '', source: '', introducer: '', wechat: '', phone: '', email: '', linkedin: '', preferred_channel: '' };
+      this.newError = '';
+      this.newOpen = true;
+    },
+
+    parseList(s) {
+      return (s || '').split(/[,，]/).map(t => t.trim()).filter(Boolean);
+    },
+
+    anyContact(obj) {
+      return !!(obj.wechat || obj.phone || obj.email || obj.linkedin || obj.preferred_channel);
+    },
+
+    async submitNew() {
+      this.newError = '';
+      this.newSubmitting = true;
+      try {
+        const body = {
+          name: this.newForm.name.trim(),
+          id: (this.newForm.id || '').trim() || undefined,
+          tier: this.newForm.tier,
+          company: this.newForm.company.trim() || undefined,
+          role: this.newForm.role.trim() || undefined,
+          source: this.newForm.source.trim() || undefined,
+          introducer: this.newForm.introducer.trim() || undefined,
+          wechat: this.newForm.wechat.trim() || undefined,
+          phone: this.newForm.phone.trim() || undefined,
+          email: this.newForm.email.trim() || undefined,
+          linkedin: this.newForm.linkedin.trim() || undefined,
+          preferred_channel: this.newForm.preferred_channel.trim() || undefined,
+          capability: this.parseList(this.newForm.capability),
+          industry: this.parseList(this.newForm.industry),
+          region: this.parseList(this.newForm.region),
+        };
+        const r = await fetch('/api/people', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!r.ok) {
+          const err = await r.json();
+          this.newError = err.error || '创建失败';
+          return;
+        }
+        const created = await r.json();
+        this.newOpen = false;
+        await this.reload();
+        this.openDetail(created.id);
+        this.showToast('已创建 ' + created.name);
+      } catch (e) {
+        this.newError = '网络错误：' + e.message;
+      } finally {
+        this.newSubmitting = false;
+      }
+    },
+
+    async openDetail(pid) {
+      this.editing = false;
+      this.suggestion = '';
+      this.logOpen = false;
+      const r = await fetch('/api/people/' + pid);
+      if (r.ok) {
+        this.detail = await r.json();
+      }
+    },
+
+    startEdit() {
+      this.editForm = {
+        name: this.detail.name,
+        company: this.detail.company || '',
+        role: this.detail.role || '',
+        tier: this.detail.tier,
+        capability: (this.detail.tags.capability || []).join(', '),
+        industry: (this.detail.tags.industry || []).join(', '),
+        region: (this.detail.tags.region || []).join(', '),
+        wechat: this.detail.wechat || '',
+        phone: this.detail.phone || '',
+        email: this.detail.email || '',
+        linkedin: this.detail.linkedin || '',
+        preferred_channel: this.detail.preferred_channel || '',
+        body: this.detail.body || '',
+      };
+      this.editing = true;
+    },
+
+    async copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        this.showToast('已复制');
+      } catch (e) {
+        this.showToast('复制失败');
+      }
+    },
+
+    cancelEdit() {
+      this.editing = false;
+    },
+
+    async saveEdit() {
+      const body = {
+        name: this.editForm.name.trim(),
+        company: this.editForm.company.trim(),
+        role: this.editForm.role.trim(),
+        tier: this.editForm.tier,
+        wechat: this.editForm.wechat.trim(),
+        phone: this.editForm.phone.trim(),
+        email: this.editForm.email.trim(),
+        linkedin: this.editForm.linkedin.trim(),
+        preferred_channel: this.editForm.preferred_channel.trim(),
+        tags: {
+          capability: this.parseList(this.editForm.capability),
+          industry: this.parseList(this.editForm.industry),
+          region: this.parseList(this.editForm.region),
+        },
+        body: this.editForm.body,
+      };
+      const r = await fetch('/api/people/' + this.detail.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.ok) {
+        this.detail = await r.json();
+        this.editing = false;
+        await this.reload();
+        this.showToast('已保存');
+      } else {
+        const err = await r.json();
+        alert('保存失败: ' + (err.error || ''));
+      }
+    },
+
+    async deletePerson() {
+      if (!confirm('确认删除 ' + this.detail.name + '？此操作不可恢复。')) return;
+      const r = await fetch('/api/people/' + this.detail.id, { method: 'DELETE' });
+      if (r.ok) {
+        this.detail = null;
+        await this.reload();
+        this.showToast('已删除');
+      }
+    },
+
+    openLog() {
+      this.logForm = { note: '', date: new Date().toISOString().slice(0, 10) };
+      this.logOpen = true;
+    },
+
+    async submitLog() {
+      const body = { note: this.logForm.note.trim(), date: this.logForm.date };
+      const r = await fetch('/api/people/' + this.detail.id + '/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.ok) {
+        this.detail = await r.json();
+        this.logOpen = false;
+        await this.reload();
+        this.showToast('已记录互动');
+      }
+    },
+
+    async generateSuggestion() {
+      this.suggestLoading = true;
+      this.suggestion = '';
+      try {
+        const r = await fetch('/api/people/' + this.detail.id + '/suggest', { method: 'POST' });
+        const data = await r.json();
+        if (r.ok) {
+          this.suggestion = data.suggestion;
+        } else {
+          this.suggestion = '错误：' + (data.error || '生成失败');
+        }
+      } catch (e) {
+        this.suggestion = '网络错误：' + e.message;
+      } finally {
+        this.suggestLoading = false;
+      }
+    },
+
+    renderBody(md) {
+      if (!md) return '';
+      // Tiny Markdown subset — headings, bullets, paragraphs, line breaks
+      const escape = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const lines = md.split('\n');
+      let html = '';
+      let inList = false;
+      const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
+
+      for (const raw of lines) {
+        const line = raw.trimEnd();
+        if (line.startsWith('## ')) {
+          closeList();
+          html += '<h2>' + escape(line.slice(3)) + '</h2>';
+        } else if (/^- \[ \] /.test(line)) {
+          if (!inList) { html += '<ul>'; inList = true; }
+          html += '<li>☐ ' + escape(line.slice(6)) + '</li>';
+        } else if (/^- \[x\] /i.test(line)) {
+          if (!inList) { html += '<ul>'; inList = true; }
+          html += '<li>☑ ' + escape(line.slice(6)) + '</li>';
+        } else if (line.startsWith('- ')) {
+          if (!inList) { html += '<ul>'; inList = true; }
+          html += '<li>' + escape(line.slice(2)) + '</li>';
+        } else if (line === '') {
+          closeList();
+        } else {
+          closeList();
+          html += '<p>' + escape(line) + '</p>';
+        }
+      }
+      closeList();
+      return html;
+    },
+  };
+}
+</script>
+
+</body>
+</html>
