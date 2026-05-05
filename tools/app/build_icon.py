@@ -1,4 +1,4 @@
-"""Generate a simple `.icns` icon for ResourcePool.
+"""Generate a simple `.icns` icon for Renmai 人脉池.
 
 Outputs: tools/app/icon.icns (and a tools/app/icon.iconset/ working dir).
 """

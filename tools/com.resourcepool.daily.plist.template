@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  ResourcePool 每日提醒 launchd 配置（模板）
+  Renmai 人脉池 每日提醒 launchd 配置（模板）
 
   使用方法：
-    1. 把 {{PROJECT_PATH}} 替换为你的 ResourcePool 项目绝对路径
-       例如：/Users/yourname/ResourcePool
+    1. 把 {{PROJECT_PATH}} 替换为你的 renmai 项目绝对路径
+       例如：/Users/yourname/renmai
     2. 拷贝到 ~/Library/LaunchAgents/com.resourcepool.daily.plist
     3. launchctl load ~/Library/LaunchAgents/com.resourcepool.daily.plist
 

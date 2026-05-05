@@ -1,4 +1,4 @@
-"""ResourcePool desktop app — Flask backend.
+"""Renmai 人脉池 desktop app — Flask backend.
 
 Reuses lib/store.py and lib/llm.py from the CLI. CLI and GUI share the same
 Markdown files, so changes in one are immediately visible in the other.

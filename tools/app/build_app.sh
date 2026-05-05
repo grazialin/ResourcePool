@@ -1,10 +1,10 @@
 #!/bin/bash
-# Build ResourcePool.app — a minimal macOS .app bundle that launches launcher.py.
+# Build Renmai.app — a minimal macOS .app bundle that launches launcher.py.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT="$(cd "$DIR/../.." && pwd)"
-APP_NAME="ResourcePool.app"
+APP_NAME="Renmai.app"
 DEST="${1:-$PROJECT/$APP_NAME}"
 
 # Make sure the icon exists
@@ -24,17 +24,17 @@ cat > "$DEST/Contents/Info.plist" <<'EOF'
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>ResourcePool</string>
+    <string>Renmai</string>
     <key>CFBundleDisplayName</key>
-    <string>ResourcePool</string>
+    <string>Renmai 人脉池</string>
     <key>CFBundleIdentifier</key>
-    <string>com.resourcepool.app</string>
+    <string>com.renmai.app</string>
     <key>CFBundleVersion</key>
     <string>1.0</string>
     <key>CFBundleShortVersionString</key>
     <string>1.0</string>
     <key>CFBundleExecutable</key>
-    <string>ResourcePool</string>
+    <string>Renmai</string>
     <key>CFBundleIconFile</key>
     <string>icon</string>
     <key>CFBundlePackageType</key>
@@ -52,7 +52,7 @@ cat > "$DEST/Contents/Info.plist" <<'EOF'
 EOF
 
 # Launcher executable — sources ~/.zshrc to pick up ANTHROPIC_API_KEY, then runs launcher.py
-cat > "$DEST/Contents/MacOS/ResourcePool" <<EOF
+cat > "$DEST/Contents/MacOS/Renmai" <<EOF
 #!/bin/bash
 PROJECT="$PROJECT"
 VENV="\$PROJECT/tools/.venv"
@@ -71,7 +71,7 @@ done
 
 exec "\$VENV/bin/python" "\$PROJECT/tools/app/launcher.py"
 EOF
-chmod +x "$DEST/Contents/MacOS/ResourcePool"
+chmod +x "$DEST/Contents/MacOS/Renmai"
 
 # Icon
 cp "$DIR/icon.icns" "$DEST/Contents/Resources/icon.icns"

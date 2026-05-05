@@ -1,10 +1,25 @@
-# ResourcePool — 高质量人脉池
+# Renmai 人脉池
 
-> 一个为期 10 年的个人战略人脉管理系统。本地 + 加密 + Markdown，永不锁定。
+> 高质量人脉的本地优先 CRM · 10 年视野 · Markdown + 加密，永不锁定。
 
 ![macOS](https://img.shields.io/badge/macOS-12+-blue)
 ![Python](https://img.shields.io/badge/Python-3.9+-green)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
+
+## 关于 "Renmai" / About "Renmai"
+
+**Renmai** (人脉, lit. "human pulse") doesn't translate cleanly into English. The closest English term is "social capital," but it's narrower than that.
+
+Your renmai is your **personally cultivated network of meaningful relationships** — people you've invested in over years, who would take your call, whose calls you'd take. Unlike "contacts" or LinkedIn connections, renmai implies:
+
+- **Long-term cultivation** — maintained over years or decades, not transactional
+- **Mutual trust** — built through repeated reciprocity, not just acquaintance
+- **Strategic value** — when you need a tax expert in Shanghai, your renmai is what you reach for
+- **Obligation** — you tend to it, or it withers
+
+中文里这就是"人脉"——不止是"认识的人"，而是"经过多年经营、能互相托付的关系网"。
+
+This tool helps you cultivate a **renmai 池** — a curated, high-quality, decade-spanning relationship asset.
 
 ## 这是什么
 
@@ -23,31 +38,29 @@
 
 ## 截图
 
-<img width="510" height="596" alt="截屏2026-05-05 下午1 19 05" src="https://github.com/user-attachments/assets/28f4f104-5fd8-4fa7-bf9e-50c5bbf454c1" />
-<img width="1537" height="1023" alt="ig_0ad5278e1fd289230169f989d35aac8194a7419e971fa9058d" src="https://github.com/user-attachments/assets/9e0a3ad0-dab1-4432-a780-7a442843bb32" />
+<img width="510" height="596" alt="Renmai 人脉池 app icon" src="https://github.com/user-attachments/assets/28f4f104-5fd8-4fa7-bf9e-50c5bbf454c1" />
 
-
-
+<img width="1537" height="1023" alt="Renmai 人脉池 主界面" src="https://github.com/user-attachments/assets/9e0a3ad0-dab1-4432-a780-7a442843bb32" />
 
 ## 快速开始
 
 ```bash
 # 1. clone
-git clone https://github.com/<你的用户名>/ResourcePool.git ~/ResourcePool
-cd ~/ResourcePool
+git clone https://github.com/grazialin/renmai.git ~/renmai
+cd ~/renmai
 
 # 2. 一次性初始化（创建 venv、装依赖、生成 plist）
 ./setup.sh
 
 # 3. 加 alias
-echo 'alias rp="$HOME/ResourcePool/tools/rp"' >> ~/.zshrc
+echo 'alias rp="$HOME/renmai/tools/rp"' >> ~/.zshrc
 source ~/.zshrc
 
 # 4. 录入第一个人脉
 rp new
 ```
 
-> ⚠️ **位置建议**：放在 `~/ResourcePool` 而不是 `~/Desktop` —— macOS 保护 Desktop 不让后台进程访问，会让每日自动提醒 `launchd` 跑不起来。
+> ⚠️ **位置建议**：放在 `~/renmai` 而不是 `~/Desktop` —— macOS 保护 Desktop 不让后台进程访问，会让每日自动提醒 `launchd` 跑不起来。
 
 ## 命令清单
 
@@ -67,10 +80,10 @@ rp new
 
 ```bash
 ./tools/app/build_app.sh
-open ResourcePool.app
+open Renmai.app
 ```
 
-首次运行会被 macOS Gatekeeper 拦（未签名）：右键 `ResourcePool.app` → "打开" → 弹窗里再点"打开"。之后就不会再问了。
+首次运行会被 macOS Gatekeeper 拦（未签名）：右键 `Renmai.app` → "打开" → 弹窗里再点"打开"。之后就不会再问了。
 
 界面包含：人脉卡片网格、今日待触达 banner、详情面板（含联系方式、互动日志、触达建议按钮）、新建人脉表单。
 
@@ -96,7 +109,7 @@ launchctl load ~/Library/LaunchAgents/com.resourcepool.daily.plist
 
 每天 9:00 自动跑 `rp due`，把"今日 N 人待触达"的 macOS 通知弹出来，详细列表写到 `reports/daily-YYYY-MM-DD.md`。
 
-如果项目放在 `~/Desktop` 等受保护目录，launchd 会因 macOS Privacy 机制被阻挡，把项目移到 `~/ResourcePool` 即可。
+如果项目放在 `~/Desktop` 等受保护目录，launchd 会因 macOS Privacy 机制被阻挡，把项目移到 `~/renmai` 即可。
 
 ## 启用敏感字段加密（可选）
 
@@ -187,7 +200,7 @@ introducer: 王五
 ## 项目结构
 
 ```
-ResourcePool/
+renmai/
 ├── README.md
 ├── SCHEMA.md           # 字段定义 + 标签词表
 ├── LICENSE             # MIT

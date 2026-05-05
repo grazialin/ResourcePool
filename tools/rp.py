@@ -1,4 +1,4 @@
-"""rp — ResourcePool CLI entry point."""
+"""rp — Renmai 人脉池 CLI entry point."""
 import sys
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from commands.log import log_cmd
 from commands.find import find_cmd
 
 
-@click.group(help="ResourcePool — 高质量人脉池 CLI")
+@click.group(help="Renmai 人脉池 — 高质量人脉 CLI")
 def cli():
     pass
 

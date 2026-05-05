@@ -1,4 +1,4 @@
-"""ResourcePool desktop launcher — boots Flask in a thread, opens pywebview window."""
+"""Renmai 人脉池 desktop launcher — boots Flask in a thread, opens pywebview window."""
 from __future__ import annotations
 
 import socket
@@ -53,7 +53,7 @@ def main():
         sys.exit(1)
 
     webview.create_window(
-        title="ResourcePool",
+        title="Renmai 人脉池",
         url=f"http://127.0.0.1:{port}",
         width=1200,
         height=800,

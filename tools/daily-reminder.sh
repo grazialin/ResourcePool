@@ -20,10 +20,10 @@ fi
 COUNT=$(grep -cE '^\[[SABC]\]' "$REPORT" 2>/dev/null) || COUNT=0
 
 if [ "$COUNT" -eq 0 ]; then
-  TITLE="ResourcePool"
+  TITLE="Renmai 人脉池"
   MSG="今天没有人脉到期 ✨"
 else
-  TITLE="ResourcePool — 今日 $COUNT 人待触达"
+  TITLE="Renmai 人脉池 — 今日 $COUNT 人待触达"
   MSG="查看 reports/daily-$TODAY.md"
 fi
 

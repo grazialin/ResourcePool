@@ -34,6 +34,7 @@ tools/app/icon.icns
 tools/app/icon.iconset/
 
 # 构建出的 .app — 让用户自己 build
+Renmai.app/
 ResourcePool.app/
 
 # ============================================================================
