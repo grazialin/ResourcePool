@@ -438,6 +438,10 @@
             </button>
           </section>
 
+          <p x-show="detail.tier === 'S' || detail.tier === 'A'" class="mb-4 -mt-2 text-xs text-stone-500">
+            AI 建议只向 Anthropic 发送关系等级和上次互动的大致时间。
+          </p>
+
           <!-- Log interaction inline form -->
           <section x-show="logOpen" x-cloak class="mb-6 p-3 bg-stone-50 rounded-lg">
             <label class="block text-xs text-stone-500 mb-1">本次互动</label>

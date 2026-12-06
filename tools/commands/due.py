@@ -16,7 +16,7 @@ console = Console()
 @click.option(
     "--suggest/--no-suggest",
     default=False,
-    help="对 S/A 类人脉调用 LLM 生成触达建议（需 ANTHROPIC_API_KEY）",
+    help="向 Anthropic 发送 S/A 类人脉的等级和上次互动的大致时间，生成建议（需 API key）",
 )
 @click.option(
     "--report",

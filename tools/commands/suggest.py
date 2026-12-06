@@ -14,7 +14,7 @@ console = Console()
 @click.command("suggest")
 @click.argument("query")
 def suggest_cmd(query: str):
-    """对某人给出触达建议（基于档案 + LLM）。"""
+    """调用 Anthropic 生成建议，仅发送关系等级和上次互动的大致时间。"""
     try:
         person = store.find_by_id_or_name(query)
     except ValueError as e:

@@ -18,6 +18,9 @@ tools/.age-pubkey.txt
 reports/*
 !reports/.gitkeep
 
+# setup.sh 生成的提醒配置含本机项目路径
+tools/com.resourcepool.daily.plist
+
 # Claude Code 本地配置（含个人 permissions）
 .claude/
 

@@ -27,20 +27,18 @@ This tool helps you cultivate a **renmai 池** — a curated, high-quality, deca
 
 1. **录入要有仪式感** —— 只录"值得 10 年维护"的高质量人脉，不做全量采集。池子的稀缺性本身就是它的价值。
 2. **召回要按"能力/领域"** —— 你需要"懂跨境税务的人"时，能立刻找到合适的对象。
-3. **维护要给"做什么"建议** —— 不是干巴巴的"该联系老张了"，而是借助 LLM 读他的档案 + 互动日志，给出 2-3 条具体的触达由头、价值点、形式。
+3. **维护要给"做什么"建议** —— 可选的 AI 功能按关系等级和最近互动的大致时间，给出 2-3 条触达建议。
 
 ## 核心设计取向
 
 - **高质量 > 数量** —— 起步规模 100 人以内，硬上限不超过 200 人
-- **本地优先 + 加密** —— 数据不上云。`macOS FileVault` 加普通字段，`age` 加密最敏感的"私人判断"
+- **本地优先 + 加密** —— 人脉档案保存在本机。`macOS FileVault` 保护本地数据，`age` 单独加密"私人判断"段
 - **Markdown + YAML frontmatter** —— 10 年视角下，纯文本格式生命力最强。即使工具不再维护，你的档案永远可读
 - **CLI + GUI 共享同一份数据** —— 命令行录入快，桌面 app 浏览舒服，互不冲突
 
 ## 截图
 
-<img width="510" height="596" alt="Renmai 人脉池 app icon" src="https://github.com/user-attachments/assets/28f4f104-5fd8-4fa7-bf9e-50c5bbf454c1" />
-
-<img width="1537" height="1023" alt="Renmai 人脉池 主界面" src="https://github.com/user-attachments/assets/9e0a3ad0-dab1-4432-a780-7a442843bb32" />
+<img width="510" height="596" alt="Renmai 录入新人脉的空白表单" src="https://github.com/user-attachments/assets/28f4f104-5fd8-4fa7-bf9e-50c5bbf454c1" />
 
 ## 快速开始
 
@@ -87,9 +85,9 @@ open Renmai.app
 
 界面包含：人脉卡片网格、今日待触达 banner、详情面板（含联系方式、互动日志、触达建议按钮）、新建人脉表单。
 
-## 启用 LLM 触达建议（强烈推荐）
+## 启用 LLM 触达建议（可选）
 
-没有这个，系统只能告诉你"该联系老张了"，不能告诉你"老张上次提到女儿要申请美高，今天他朋友圈晒了游学照片，发条恭喜 + 推荐你看过的择校文章"——后者才是这个系统的灵魂。
+请求建议时，Renmai 只向 Anthropic 发送关系等级和距上次互动的大致时间，例如"A 级，距上次互动一至三个月"。模型给出可以按实际情况调整的开场和触达方式。
 
 ```bash
 echo 'export ANTHROPIC_API_KEY="sk-ant-..."' >> ~/.zshrc
@@ -107,7 +105,7 @@ cp tools/com.resourcepool.daily.plist ~/Library/LaunchAgents/
 launchctl load ~/Library/LaunchAgents/com.resourcepool.daily.plist
 ```
 
-每天 9:00 自动跑 `rp due`，把"今日 N 人待触达"的 macOS 通知弹出来，详细列表写到 `reports/daily-YYYY-MM-DD.md`。
+每天 9:00 运行 `rp due --report --suggest`，显示待联系人数，并把详情写到 `reports/daily-YYYY-MM-DD.md`。如果提醒进程配置了 API key，逾期待联系的 S/A 级联系人会自动生成 AI 建议，发送范围和手动请求相同。
 
 如果项目放在 `~/Desktop` 等受保护目录，launchd 会因 macOS Privacy 机制被阻挡，把项目移到 `~/renmai` 即可。
 
@@ -138,7 +136,7 @@ tags:
 role: CFO
 company: XX 科技
 wechat: zhangsan_wx
-phone: '13800138000'
+phone: ""
 email: zhang@example.com
 preferred_channel: 工作日白天微信，紧急直接打电话
 first_met: 2024-03-15
@@ -184,8 +182,9 @@ introducer: 王五
 
 ## 隐私设计
 
-- 所有人脉数据在本地 Markdown 文件，**绝不上云**
-- `.gitignore` 严格排除 `people/`, `private/`, `reports/`, `.age-key.txt` 等敏感目录——即使你 fork 这个仓库，你自己的人脉数据也不会被提交
+- 人脉档案保存在本地 Markdown 文件
+- `rp suggest`、`rp due --suggest` 和桌面端触达建议共用同一发送范围。姓名、联系方式、公司、标签、具体日期、互动日志和档案正文均保留在本地
+- `.gitignore` 默认排除 `people/`、`private/`、`reports/` 中的资料以及本地加密密钥。
 - 敏感字段（"私人判断"段）用 [age](https://github.com/FiloSottile/age) 文件级加密，密钥永不离开你的设备
 - API key 放 `~/.zshrc`，不进代码库
 
